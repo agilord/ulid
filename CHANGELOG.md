@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2
+
+- `Ulid.parse` rejects non-hex characters (e.g. sign, whitespace) in UUID strings.
+
 ## 2.2.1
 
 - `Ulid.parse` rejects base32 values above `7ZZZZZZZZZZZZZZZZZZZZZZZZZ` with a

@@ -53,15 +53,14 @@ class Ulid implements Comparable<Ulid> {
     if (value.length == 26) {
       return Ulid._parseBase32(value);
     } else if (value.length == 32) {
-      return Ulid._parseHex16(value);
+      return Ulid._parseHex16(value, dashed: false);
     } else if (value.length == 36) {
       final hasDashesInPlace = value[8] == '-' &&
           value[13] == '-' &&
           value[18] == '-' &&
           value[23] == '-';
-      final withoutSlashes = value.replaceAll('-', '');
-      if (hasDashesInPlace && withoutSlashes.length == 32) {
-        return Ulid._parseHex16(withoutSlashes);
+      if (hasDashesInPlace && value.replaceAll('-', '').length == 32) {
+        return Ulid._parseHex16(value, dashed: true);
       }
     }
     throw ArgumentError('Unable to recognize format: $value');
@@ -99,13 +98,21 @@ class Ulid implements Comparable<Ulid> {
     return Ulid._(data);
   }
 
-  factory Ulid._parseHex16(String value) {
+  factory Ulid._parseHex16(String value, {required bool dashed}) {
     final data = Uint8List(16);
     for (var i = 0; i < 16; i++) {
-      data[i] = (_hexDigit(value, i * 2) << 4) | _hexDigit(value, i * 2 + 1);
+      final pos = i * 2 + (dashed ? _dashesBefore(i * 2) : 0);
+      final next = i * 2 + 1 + (dashed ? _dashesBefore(i * 2 + 1) : 0);
+      data[i] = (_hexDigit(value, pos) << 4) | _hexDigit(value, next);
     }
     return Ulid._(data);
   }
+
+  static int _dashesBefore(int digitIndex) =>
+      (digitIndex >= 8 ? 1 : 0) +
+      (digitIndex >= 12 ? 1 : 0) +
+      (digitIndex >= 16 ? 1 : 0) +
+      (digitIndex >= 20 ? 1 : 0);
 
   // Not int.parse: it also accepts a sign and whitespace (e.g. "-1", " 1").
   static int _hexDigit(String value, int index) {

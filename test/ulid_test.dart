@@ -197,8 +197,45 @@ void main() {
       '015c8e52e8c980703709877e5de5840 ',
       '+15c8e52-e8c9-8070-3709-877e5de58402',
       '015c8e52-e8c9-8070-3709-877e5de5840 ',
+      '015c8e52e8c980703709877e5de5840/',
+      '015c8e52e8c980703709877e5de5840:',
+      '015c8e52e8c980703709877e5de5840@',
+      '015c8e52e8c980703709877e5de5840G',
+      '015c8e52e8c980703709877e5de5840`',
+      '015c8e52e8c980703709877e5de5840g',
+      '015c8e52e8c980703709877e5de5840\n',
+      '015c8e52e8c980703709877e5de5840\t',
+      '015c8e52e8c980703709877e5de5840\u0663',
+      '015c8e52e8c980703709877e5de5840\uff11',
     ]) {
       expect(() => Ulid.parse(text), throwsFormatException, reason: text);
+    }
+  });
+
+  test('parse reports the original string and offset for UUID errors', () {
+    const text = '+15c8e52-e8c9-8070-3709-877e5de58402';
+    expect(
+        () => Ulid.parse(text),
+        throwsA(isA<FormatException>()
+            .having((e) => e.source, 'source', text)
+            .having((e) => e.offset, 'offset', 0)));
+    const late = '015c8e52-e8c9-8070-3709-877e5de5840g';
+    expect(
+        () => Ulid.parse(late),
+        throwsA(isA<FormatException>()
+            .having((e) => e.source, 'source', late)
+            .having((e) => e.offset, 'offset', 35)));
+  });
+
+  test('parse accepts mixed-case UUID strings and round-trips', () {
+    final ulid = Ulid.parse('015C8E52-e8c9-8070-3709-877E5de58402');
+    expect(ulid.toUuid(), '015c8e52-e8c9-8070-3709-877e5de58402');
+    expect(Ulid.parse('015C8E52E8c980703709877E5de58402'), ulid);
+    for (var b = 0; b < 256; b++) {
+      final hex = b.toRadixString(16).padLeft(2, '0');
+      final u = Ulid.parse(hex * 16);
+      expect(u.toBytes(), List.filled(16, b), reason: hex);
+      expect(Ulid.parse(hex.toUpperCase() * 16), u);
     }
   });
 
