@@ -75,11 +75,13 @@ class Ulid implements Comparable<Ulid> {
   }
 
   factory Ulid._parseBase32(String value) {
-    final lc = value.toLowerCase();
     final data = Uint8List(16);
     final buffer = Uint8List(26);
     for (var i = 0; i < 26; i++) {
-      final code = lc.codeUnitAt(i);
+      var code = value.codeUnitAt(i);
+      // Not toLowerCase: it also maps some non-ASCII letters to ASCII
+      // (e.g. KELVIN SIGN U+212A to 'k').
+      if (code >= 0x41 && code <= 0x5A) code |= 0x20; // A-Z to a-z
       final decoded = code < _base32Decode.length ? _base32Decode[code] : -1;
       if (decoded == -1) {
         throw FormatException('Invalid character in ULID.', value, i);

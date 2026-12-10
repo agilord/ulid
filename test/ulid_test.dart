@@ -159,6 +159,36 @@ void main() {
         () => Ulid.parse('01!j755t69g1r3e2c7fseyb102'), throwsFormatException);
   });
 
+  test('parse rejects non-ASCII characters that lowercase to base32', () {
+    // KELVIN SIGN (U+212A) lowercases to ASCII 'k'.
+    const text = '01ARZ3NDE\u212ATSV4RRFFQ69G5FAV';
+    expect(
+        () => Ulid.parse(text),
+        throwsA(isA<FormatException>()
+            .having((e) => e.source, 'source', text)
+            .having((e) => e.offset, 'offset', 9)));
+    expect(() => Ulid.parse('01arz3nde\u212Atsv4rrffq69g5fav'),
+        throwsFormatException);
+    expect(() => Ulid.parse('7${'\u212A' * 25}'), throwsFormatException);
+  });
+
+  test('parse accepts only ASCII base32 characters, in either case', () {
+    const upper = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    const lower = '0123456789abcdefghjkmnpqrstvwxyz';
+    for (var code = 0; code < 0xD800; code++) {
+      final char = String.fromCharCode(code);
+      final digit =
+          upper.contains(char) ? upper.indexOf(char) : lower.indexOf(char);
+      final text = '${'0' * 25}$char';
+      final reason = 'U+${code.toRadixString(16).padLeft(4, '0')}';
+      if (digit == -1) {
+        expect(() => Ulid.parse(text), throwsFormatException, reason: reason);
+      } else {
+        expect(Ulid.parse(text).toBytes().last, digit, reason: reason);
+      }
+    }
+  });
+
   test('parse rejects values larger than 128 bits', () {
     expect(Ulid.parse('7ZZZZZZZZZZZZZZZZZZZZZZZZZ').toBase32(),
         '7ZZZZZZZZZZZZZZZZZZZZZZZZZ');
